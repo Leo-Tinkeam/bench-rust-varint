@@ -1,0 +1,11 @@
+[package]
+name = "varint_perfs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bytes-varint = "1.1.0"
+integer-encoding = "4.1.0"
+rand = "0.10.2"
+rand_distr = "0.6.0"
+varint-rs = "2.2.1"
