@@ -1,4 +1,5 @@
 use std::time::Instant;
+use std::io::Cursor;
 
 use bytes_varint::VarIntSupportMut;
 use integer_encoding::VarIntWriter;
@@ -32,6 +33,20 @@ fn encode_varint_rs(values: &[i32]) -> Vec<u8> {
     output
 }
 
+fn encode_varint_rs_all(values: &[i32]) -> Vec<u8> {
+    let mut output = Vec::new();
+
+    for &value in values {
+        let mut buf = [0 as u8; 5];
+        let mut writer = Cursor::new(&mut buf[..]);
+        writer.write_i32_varint(value).unwrap();
+        let len = writer.position() as usize;
+        output.extend(buf[..len].into_iter());
+    }
+
+    output
+}
+
 fn encode_bytes_varint(values: &[i32]) -> Vec<u8> {
     let mut output = Vec::new();
 
@@ -56,10 +71,6 @@ fn main() {
     let vec_i32 = generate(42, 100_000_000);
 
     let start = Instant::now();
-    let encoded_varint_rs = encode_varint_rs(&vec_i32);
-    println!("Time for varint-rs : {:?}", start.elapsed());
-
-    let start = Instant::now();
     let encoded_bytes_varint = encode_bytes_varint(&vec_i32);
     println!("Time for bytes-varint : {:?}", start.elapsed());
 
@@ -67,9 +78,20 @@ fn main() {
     let encoded_integer_encoding = encode_integer_encoding(&vec_i32);
     println!("Time for integer-encoding : {:?}", start.elapsed());
 
-    println!("{} {} {}", encoded_varint_rs.len(), encoded_bytes_varint.len(), encoded_integer_encoding.len());
+    let start = Instant::now();
+    let encoded_varint_rs = encode_varint_rs(&vec_i32);
+    println!("Time for varint-rs : {:?}", start.elapsed());
+
+    let start = Instant::now();
+    let encoded_varint_rs_all = encode_varint_rs_all(&vec_i32);
+    println!("Time for varint-rs all : {:?}", start.elapsed());
+
+    assert_eq!(encoded_varint_rs.len(), encoded_bytes_varint.len());
+    assert_eq!(encoded_varint_rs.len(), encoded_integer_encoding.len());
+    assert_eq!(encoded_varint_rs.len(), encoded_varint_rs_all.len());
     for i in 0..encoded_varint_rs.len() {
         assert_eq!(encoded_varint_rs[i], encoded_bytes_varint[i]);
         assert_eq!(encoded_varint_rs[i], encoded_integer_encoding[i]);
+        assert_eq!(encoded_varint_rs[i], encoded_varint_rs_all[i]);
     }
 }
